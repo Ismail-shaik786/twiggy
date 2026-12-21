@@ -1,0 +1,40 @@
+name: Twiggy + Genie CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  backend-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install Python dependencies
+        run: |
+          pip install -r backend/requirements.txt -r mcp_server/requirements.txt -r genie_agent/requirements.txt
+      - name: Verify dataset seed idempotency
+        run: |
+          DATABASE_URL=sqlite:///ci_twiggy.db FLASK_APP=backend/run.py flask db upgrade --directory backend/migrations
+          DATABASE_URL=sqlite:///ci_twiggy.db python scripts/seed_database.py
+          DATABASE_URL=sqlite:///ci_twiggy.db python scripts/seed_database.py
+      - name: Run pytest suites
+        run: pytest backend/tests genie_agent/tests -v
+
+  frontend-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install & typecheck & build frontend
+        working-directory: frontend
+        run: |
+          npm install
+          npm run lint
+          npm run build

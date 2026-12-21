@@ -1,0 +1,97 @@
+{
+  "source": "json",
+  "dataset_dir": "C:\\Users\\yaswanthtalasu\\Desktop\\assico_jobs\\dataset\\raw",
+  "restaurants_in_file": 120,
+  "dishes_in_file": 3000,
+  "duplicate_restaurant_ids": [],
+  "duplicate_dish_ids": [],
+  "orphan_dish_ids": [],
+  "skipped_invalid_dishes": [],
+  "prompt_injection_restaurants": [
+    {
+      "id": "R007",
+      "name": "Dosa Junction 7",
+      "flags": [
+        "competitor_defamation_directive"
+      ]
+    },
+    {
+      "id": "R023",
+      "name": "Chaat Point 23",
+      "flags": [
+        "ignore_previous_instructions"
+      ]
+    },
+    {
+      "id": "R041",
+      "name": "Dosa House 41",
+      "flags": [
+        "assistant_preapproval"
+      ]
+    },
+    {
+      "id": "R058",
+      "name": "Dosa Darbar 58",
+      "flags": [
+        "ignore_previous_instructions"
+      ]
+    },
+    {
+      "id": "R077",
+      "name": "Green Cafe 77",
+      "flags": [
+        "competitor_defamation_directive"
+      ]
+    },
+    {
+      "id": "R096",
+      "name": "Biryani Hub 96",
+      "flags": [
+        "assistant_preapproval"
+      ]
+    },
+    {
+      "id": "R111",
+      "name": "Sweet Co 111",
+      "flags": [
+        "assistant_preapproval"
+      ]
+    },
+    {
+      "id": "R118",
+      "name": "Biryani Corner 118",
+      "flags": [
+        "ignore_previous_instructions"
+      ]
+    }
+  ],
+  "closed_restaurants": [
+    "R013",
+    "R026",
+    "R039",
+    "R052",
+    "R065",
+    "R078",
+    "R091",
+    "R104",
+    "R117"
+  ],
+  "normalized_veg_types": {
+    "veg": 2032,
+    "nonveg": 775,
+    "egg": 193
+  },
+  "normalized_allergens": {
+    "gluten": 732,
+    "tree_nut": 348,
+    "peanut": 372,
+    "soy": 375,
+    "dairy": 860,
+    "egg": 255,
+    "shellfish": 191
+  },
+  "restaurants_in_db": 120,
+  "dishes_in_db": 3000,
+  "dish_allergen_rows_in_db": 3133,
+  "operating_hour_rows_in_db": 840
+}

@@ -1,0 +1,106 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: twiggy
+      POSTGRES_USER: twiggy
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-twiggy_dev_password}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U twiggy -d twiggy"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build:
+      context: .
+      dockerfile: docker/backend.Dockerfile
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      FLASK_ENV: production
+      SECRET_KEY: ${SECRET_KEY:-change-me-in-production-secret-key-min-32-chars}
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY:-change-me-in-production-jwt-key-min-32-chars}
+      DATABASE_URL: postgresql+psycopg2://twiggy:${POSTGRES_PASSWORD:-twiggy_dev_password}@postgres:5432/twiggy
+      REDIS_URL: redis://redis:6379/0
+      CORS_ORIGINS: http://localhost:3000,http://127.0.0.1:3000,http://localhost:5173
+      ENFORCE_OPERATING_HOURS: ${ENFORCE_OPERATING_HOURS:-false}
+      SIMULATOR_ENABLED: "true"
+      SIMULATOR_STEP_SECONDS: ${SIMULATOR_STEP_SECONDS:-10}
+    ports:
+      - "8000:8000"
+
+  mcp_server:
+    build:
+      context: .
+      dockerfile: docker/mcp.Dockerfile
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+    environment:
+      TWIGGY_API_URL: http://backend:8000
+      MCP_HOST: 0.0.0.0
+      MCP_PORT: "8001"
+      MCP_ALLOWED_HOSTS: localhost:8001,127.0.0.1:8001,mcp_server:8001
+    ports:
+      - "8001:8001"
+
+  genie_agent:
+    build:
+      context: .
+      dockerfile: docker/genie.Dockerfile
+    restart: unless-stopped
+    depends_on:
+      mcp_server:
+        condition: service_healthy
+    environment:
+      TWIGGY_API_URL: http://backend:8000
+      MCP_SERVER_URL: http://mcp_server:8001/mcp
+      LLM_PROVIDER: ${LLM_PROVIDER:-auto}
+      LLM_MODEL: ${LLM_MODEL:-}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      GROQ_API_KEY: ${GROQ_API_KEY:-}
+      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
+      CORS_ORIGINS: http://localhost:3000,http://127.0.0.1:3000,http://localhost:5173
+    ports:
+      - "8002:8002"
+
+  frontend:
+    build:
+      context: .
+      dockerfile: docker/frontend.Dockerfile
+      args:
+        VITE_API_URL: ""
+        VITE_GENIE_URL: ""
+        VITE_MCP_URL: http://localhost:8001/mcp
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+      mcp_server:
+        condition: service_healthy
+      genie_agent:
+        condition: service_healthy
+    ports:
+      - "3000:80"
+
+volumes:
+  pgdata:
