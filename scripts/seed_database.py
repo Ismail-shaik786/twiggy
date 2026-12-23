@@ -19,6 +19,8 @@ BACKEND_DIR = ROOT_DIR / "backend"
 if str(BACKEND_DIR) not in sys.path:
     sys.path.insert(0, str(BACKEND_DIR))
 
+from sqlalchemy.orm import selectinload
+
 from app import create_app  # noqa: E402
 from app.extensions import db  # noqa: E402
 from app.guardrails.allergens import normalize_allergens  # noqa: E402
@@ -121,6 +123,10 @@ def seed_database(dataset_dir: Path = RAW_DIR, source: str = "json", config_name
     with app.app_context():
         db.create_all()
 
+        existing_restaurants = {
+            r.id: r
+            for r in Restaurant.query.options(selectinload(Restaurant.operating_hours)).all()
+        }
         seen_rids: set[str] = set()
         for r in rests:
             rid = str(r.get("id", "")).strip()
@@ -144,10 +150,12 @@ def seed_database(dataset_dir: Path = RAW_DIR, source: str = "json", config_name
             open_hours_raw = str(r.get("open_hours") or "10:00-23:00").strip()
             open_time, close_time = _parse_open_hours(open_hours_raw)
 
-            existing = db.session.get(Restaurant, rid)
-            if existing is None:
+            existing = existing_restaurants.get(rid)
+            is_new_rest = existing is None
+            if is_new_rest:
                 existing = Restaurant(id=rid)
                 db.session.add(existing)
+                existing_restaurants[rid] = existing
 
             existing.name = str(r["name"]).strip()
             existing.city = str(r.get("city") or "Bengaluru").strip()
@@ -164,8 +172,8 @@ def seed_database(dataset_dir: Path = RAW_DIR, source: str = "json", config_name
             existing.timezone = "Asia/Kolkata"
             existing.price_band = int(r.get("price_band", 2))
 
-            # Idempotently upsert 7-day operating hours
-            existing_hours = {h.day_of_week: h for h in existing.operating_hours}
+            # Idempotently upsert 7-day operating hours (skip lazy load for brand-new rows)
+            existing_hours = {} if is_new_rest else {h.day_of_week: h for h in existing.operating_hours}
             for day in range(7):
                 h = existing_hours.get(day)
                 if h is None:
@@ -185,6 +193,10 @@ def seed_database(dataset_dir: Path = RAW_DIR, source: str = "json", config_name
 
         db.session.flush()
 
+        existing_dishes = {
+            d.id: d
+            for d in Dish.query.options(selectinload(Dish.allergen_entries)).all()
+        }
         seen_dids: set[str] = set()
         for d in dishes:
             did = str(d.get("id", "")).strip()
@@ -237,10 +249,12 @@ def seed_database(dataset_dir: Path = RAW_DIR, source: str = "json", config_name
             prep_minutes = max(1, int(d.get("prep_minutes", 15)))
             rating = max(0.0, min(5.0, float(d.get("rating", 4.0))))
 
-            dish = db.session.get(Dish, did)
-            if dish is None:
+            dish = existing_dishes.get(did)
+            is_new_dish = dish is None
+            if is_new_dish:
                 dish = Dish(id=did)
                 db.session.add(dish)
+                existing_dishes[did] = dish
 
             dish.restaurant_id = rid
             dish.name = str(d["name"]).strip()
@@ -256,8 +270,8 @@ def seed_database(dataset_dir: Path = RAW_DIR, source: str = "json", config_name
             dish.rating = rating
             dish.is_available = bool(d.get("is_available", True))
 
-            # Sync normalized DishAllergen rows idempotently
-            existing_entries = {e.allergen: e for e in dish.allergen_entries}
+            # Sync normalized DishAllergen rows idempotently (skip lazy load for brand-new rows)
+            existing_entries = {} if is_new_dish else {e.allergen: e for e in dish.allergen_entries}
             target_set = set(norm_allergens)
             for old_a, entry in list(existing_entries.items()):
                 if old_a not in target_set:

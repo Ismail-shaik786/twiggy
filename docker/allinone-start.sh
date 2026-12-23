@@ -47,8 +47,26 @@ echo "[twiggy] Running database migrations..."
   FLASK_APP=run.py flask db upgrade --directory migrations
 )
 
-echo "[twiggy] Seeding dataset idempotently..."
-python3 /app/scripts/seed_database.py --env production
+echo "[twiggy] Checking whether database is already seeded..."
+NEEDS_SEED="$(python3 -c '
+import sys
+sys.path.insert(0, "/app/backend")
+from app import create_app
+from app.models.dish import Dish
+from app.models.restaurant import Restaurant
+app = create_app("production", config_overrides={"SIMULATOR_ENABLED": False})
+with app.app_context():
+    rc = Restaurant.query.count()
+    dc = Dish.query.count()
+    print("no" if (rc == 120 and dc == 3000) else "yes")
+')"
+
+if [ "$NEEDS_SEED" = "yes" ] || [ "${FORCE_RESEED:-false}" = "true" ]; then
+  echo "[twiggy] Seeding dataset idempotently..."
+  python3 /app/scripts/seed_database.py --env production
+else
+  echo "[twiggy] Database already seeded (120 restaurants, 3,000 dishes); skipping seed."
+fi
 
 sed "s/__PORT__/${PORT}/g" /app/docker/allinone-nginx.conf.template > /tmp/nginx.conf
 mkdir -p /tmp/nginx_body /tmp/nginx_proxy /tmp/nginx_fastcgi /tmp/nginx_uwsgi /tmp/nginx_scgi
@@ -103,6 +121,11 @@ wait_for_url "Genie Agent" "http://127.0.0.1:8002/health"
 echo "[twiggy] Starting Nginx on port ${PORT}..."
 nginx -c /tmp/nginx.conf -g "daemon off;" &
 PIDS+=("$!")
+
+if [ -n "${RENDER_EXTERNAL_URL:-}" ]; then
+  echo "[twiggy] Ready on Render: ${RENDER_EXTERNAL_URL}"
+  echo "[twiggy] Remote MCP URL:  ${RENDER_EXTERNAL_URL}/mcp"
+fi
 
 # Exit container if any service process dies so the platform restarts it cleanly.
 wait -n "${PIDS[@]}"

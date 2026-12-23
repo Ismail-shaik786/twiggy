@@ -27,6 +27,10 @@ http {
         server_name _;
         root /usr/share/nginx/html;
         index index.html;
+        client_max_body_size 10m;
+
+        add_header X-Content-Type-Options nosniff always;
+        add_header Referrer-Policy strict-origin-when-cross-origin always;
 
         location = /healthz {
             access_log off;
@@ -41,7 +45,9 @@ http {
             proxy_set_header Host $host;
             proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
             proxy_set_header X-Forwarded-Proto $scheme;
+            proxy_set_header X-Accel-Buffering no;
             proxy_buffering off;
+            gzip off;
             proxy_read_timeout 120s;
         }
 
@@ -62,7 +68,9 @@ http {
             proxy_set_header Host $host;
             proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
             proxy_set_header X-Forwarded-Proto $scheme;
+            proxy_set_header X-Accel-Buffering no;
             proxy_buffering off;
+            gzip off;
             proxy_read_timeout 120s;
         }
 
