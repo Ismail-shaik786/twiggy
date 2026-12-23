@@ -1,0 +1,119 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: twiggy
+      POSTGRES_USER: twiggy
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env.oracle}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U twiggy -d twiggy"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build:
+      context: .
+      dockerfile: docker/backend.Dockerfile
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      FLASK_ENV: production
+      SECRET_KEY: ${SECRET_KEY:?Set SECRET_KEY in .env.oracle}
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY:?Set JWT_SECRET_KEY in .env.oracle}
+      DATABASE_URL: postgresql+psycopg2://twiggy:${POSTGRES_PASSWORD}@postgres:5432/twiggy
+      REDIS_URL: redis://redis:6379/0
+      CORS_ORIGINS: https://${APP_DOMAIN:?Set APP_DOMAIN in .env.oracle}
+      ENFORCE_OPERATING_HOURS: ${ENFORCE_OPERATING_HOURS:-false}
+      SIMULATOR_ENABLED: "true"
+      SIMULATOR_STEP_SECONDS: ${SIMULATOR_STEP_SECONDS:-10}
+      RATE_LIMIT_REQUESTS_PER_MINUTE: ${RATE_LIMIT_REQUESTS_PER_MINUTE:-240}
+      RATE_LIMIT_AUTH_PER_MINUTE: ${RATE_LIMIT_AUTH_PER_MINUTE:-60}
+
+  mcp_server:
+    build:
+      context: .
+      dockerfile: docker/mcp.Dockerfile
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+    environment:
+      TWIGGY_API_URL: http://backend:8000
+      MCP_HOST: 0.0.0.0
+      MCP_PORT: "8001"
+      MCP_ALLOWED_HOSTS: ${APP_DOMAIN},localhost:8001,127.0.0.1:8001,mcp_server:8001
+      CORS_ORIGINS: https://${APP_DOMAIN}
+
+  genie_agent:
+    build:
+      context: .
+      dockerfile: docker/genie.Dockerfile
+    restart: unless-stopped
+    depends_on:
+      mcp_server:
+        condition: service_healthy
+    environment:
+      TWIGGY_API_URL: http://backend:8000
+      MCP_SERVER_URL: http://mcp_server:8001/mcp
+      LLM_PROVIDER: ${LLM_PROVIDER:-gemini}
+      LLM_MODEL: ${LLM_MODEL:-gemini-3.5-flash-lite}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      GROQ_API_KEY: ${GROQ_API_KEY:-}
+      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
+      CORS_ORIGINS: https://${APP_DOMAIN}
+
+  frontend:
+    build:
+      context: .
+      dockerfile: docker/frontend.Dockerfile
+      args:
+        VITE_API_URL: ""
+        VITE_GENIE_URL: ""
+        VITE_MCP_URL: https://${APP_DOMAIN}/mcp
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+      mcp_server:
+        condition: service_healthy
+      genie_agent:
+        condition: service_healthy
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on:
+      frontend:
+        condition: service_healthy
+    environment:
+      APP_DOMAIN: ${APP_DOMAIN}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./docker/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+
+volumes:
+  pgdata:
+  caddy_data:
+  caddy_config:
