@@ -1,6 +1,6 @@
-mcp>=1.6,<2.0
+mcp>=1.30,<2.0
 httpx>=0.28,<0.29
-pydantic>=2.10,<2.12
+pydantic>=2.11,<2.12
 python-dotenv>=1.0,<1.2
 uvicorn>=0.34,<0.36
 starlette>=0.45,<0.50
