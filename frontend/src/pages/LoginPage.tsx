@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { Sparkles, UtensilsCrossed } from "lucide-react";
+import { GenieIcon, TwiggyMark } from "@/components/BrandLogos";
 import { api } from "@/services/api";
 import { useAppStore } from "@/stores/appStore";
 
@@ -31,13 +31,11 @@ export function LoginPage() {
     <div className="mx-auto max-w-md py-10">
       <div className="rounded-3xl border border-stone-200/80 bg-white p-8 shadow-card">
         <div className="flex items-center gap-3 mb-6">
-          <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-brand-500 to-brand-700 text-white">
-            <UtensilsCrossed className="h-5 w-5" />
-          </div>
+          <TwiggyMark className="h-11 w-11 shadow-sm rounded-[11px]" />
           <div>
             <h1 className="text-xl font-extrabold text-ink">Welcome back to Twiggy</h1>
             <p className="text-xs text-muted flex items-center gap-1">
-              <Sparkles className="h-3 w-3 text-brand-500" /> Order naturally with Genie AI
+              <GenieIcon className="h-3.5 w-3.5 text-[#EA521E]" /> Order naturally with Genie
             </p>
           </div>
         </div>

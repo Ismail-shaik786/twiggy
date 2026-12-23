@@ -93,6 +93,8 @@ class GenieAgent:
                     for tc in resp.tool_calls
                 ],
             }
+            if isinstance(resp.raw_message, dict) and resp.raw_message.get("gemini_parts"):
+                assistant_msg["gemini_parts"] = resp.raw_message["gemini_parts"]
             messages.append(assistant_msg)
 
             for tc in resp.tool_calls:
@@ -119,12 +121,24 @@ class GenieAgent:
                     ctx["last_order_id"] = latest_order.get("order_id")
                     emit("cart_update", {"items": [], "total": 0, "item_count": 0})
 
+                raw_result = json.dumps(tr["result"])
+                if len(raw_result) > 16000:
+                    if isinstance(tr["result"], dict):
+                        compact = dict(tr["result"])
+                        for list_key in ("restaurants", "dishes", "items", "results"):
+                            if isinstance(compact.get(list_key), list) and len(compact[list_key]) > 10:
+                                compact[list_key] = compact[list_key][:10]
+                                compact["truncated"] = True
+                        raw_result = json.dumps(compact)
+                    if len(raw_result) > 16000:
+                        raw_result = json.dumps({"truncated": True, "preview": raw_result[:15500]})
+
                 messages.append(
                     {
                         "role": "tool",
                         "tool_call_id": tc.id,
                         "name": tc.name,
-                        "content": json.dumps(tr["result"])[:6000],
+                        "content": raw_result,
                     }
                 )
 

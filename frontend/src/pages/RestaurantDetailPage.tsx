@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { Clock, MapPin, Plus, ShieldAlert, Star } from "lucide-react";
+import { RestaurantLogo } from "@/components/BrandLogos";
 import { api } from "@/services/api";
 import { useAppStore } from "@/stores/appStore";
 import { formatINR } from "@/lib/utils";
@@ -41,13 +42,16 @@ export function RestaurantDetailPage() {
       <div className="lg:col-span-8 space-y-5">
         <div className="rounded-3xl border border-stone-200/80 bg-white p-6 shadow-soft">
           <div className="flex flex-wrap items-start justify-between gap-3">
-            <div>
-              <h1 className="text-2xl font-extrabold text-ink">{rest.name}</h1>
-              <p className="text-sm text-muted mt-0.5 flex items-center gap-2">
-                <span>{rest.cuisine}</span>
-                <span>·</span>
-                <span className="inline-flex items-center gap-1"><MapPin className="h-3.5 w-3.5" />{rest.city}</span>
-              </p>
+            <div className="flex items-center gap-3.5">
+              <RestaurantLogo id={rest.id} name={rest.name} size="lg" />
+              <div>
+                <h1 className="text-2xl font-extrabold text-ink">{rest.name}</h1>
+                <p className="text-sm text-muted mt-0.5 flex items-center gap-2">
+                  <span>{rest.cuisine}</span>
+                  <span>·</span>
+                  <span className="inline-flex items-center gap-1"><MapPin className="h-3.5 w-3.5" />{rest.city}</span>
+                </p>
+              </div>
             </div>
             <div className="flex items-center gap-2">
               <span className="inline-flex items-center gap-1 rounded-xl bg-emerald-50 border border-emerald-200 px-3 py-1 text-sm font-bold text-emerald-700">

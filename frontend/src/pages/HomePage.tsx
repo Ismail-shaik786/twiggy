@@ -1,7 +1,8 @@
 import React, { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowRight, Clock, ShieldCheck, Sparkles, Star } from "lucide-react";
+import { ArrowRight, Clock, ShieldCheck, Star } from "lucide-react";
+import { GenieIcon, RestaurantLogo } from "@/components/BrandLogos";
 import { api } from "@/services/api";
 import { useAppStore } from "@/stores/appStore";
 import { CUISINES } from "@/lib/utils";
@@ -41,8 +42,8 @@ export function HomePage() {
       <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-brand-600 via-brand-500 to-orange-400 px-6 py-12 sm:px-12 sm:py-16 text-white shadow-card">
         <div className="max-w-2xl">
           <div className="inline-flex items-center gap-1.5 rounded-full bg-white/20 backdrop-blur-sm px-3 py-1 text-xs font-semibold">
-            <Sparkles className="h-3.5 w-3.5" />
-            Powered by Genie AI + Remote MCP
+            <GenieIcon className="h-3.5 w-3.5" />
+            Powered by Genie + Remote MCP
           </div>
           <h1 className="mt-4 text-3xl font-extrabold tracking-tight sm:text-5xl leading-[1.1]">
             Crave it. Say it.
@@ -70,7 +71,7 @@ export function HomePage() {
               type="submit"
               className="inline-flex items-center justify-center gap-2 rounded-2xl bg-ink px-6 py-3.5 text-sm font-bold text-white hover:bg-stone-800 transition-colors"
             >
-              <Sparkles className="h-4 w-4 text-brand-400" />
+              <GenieIcon className="h-4 w-4 text-brand-300" />
               Ask Genie
             </button>
           </form>
@@ -133,14 +134,17 @@ export function HomePage() {
               className="group rounded-2xl border border-stone-200/80 bg-white p-5 shadow-soft hover:shadow-card hover:border-brand-200 transition-all flex flex-col justify-between"
             >
               <div>
-                <div className="flex items-start justify-between gap-2">
-                  <div>
-                    <h3 className="text-base font-bold text-ink group-hover:text-brand-700">
-                      {r.name}
-                    </h3>
-                    <p className="text-xs text-muted">{r.cuisine} · {r.city}</p>
+                <div className="flex items-start justify-between gap-2.5">
+                  <div className="flex items-start gap-3 min-w-0">
+                    <RestaurantLogo id={r.id} name={r.name} size="md" />
+                    <div className="min-w-0">
+                      <h3 className="text-base font-bold text-ink group-hover:text-brand-700 truncate">
+                        {r.name}
+                      </h3>
+                      <p className="text-xs text-muted">{r.cuisine} · {r.city}</p>
+                    </div>
                   </div>
-                  <span className="inline-flex items-center gap-1 rounded-lg bg-emerald-50 border border-emerald-200 px-2 py-0.5 text-xs font-bold text-emerald-700">
+                  <span className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-emerald-50 border border-emerald-200 px-2 py-0.5 text-xs font-bold text-emerald-700">
                     <Star className="h-3 w-3 fill-emerald-600" />
                     {r.rating}
                   </span>

@@ -183,7 +183,10 @@ def call_llm(
     if provider == "gemini":
         model = cfg["model"]
         url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
-        params = {"key": cfg["api_key"]}
+        headers = {
+            "x-goog-api-key": cfg["api_key"],
+            "Content-Type": "application/json",
+        }
         sys_text = ""
         contents: list[dict[str, Any]] = []
         for msg in messages:
@@ -193,6 +196,9 @@ def call_llm(
             elif role == "user":
                 contents.append({"role": "user", "parts": [{"text": msg["content"]}]})
             elif role == "assistant":
+                if msg.get("gemini_parts"):
+                    contents.append({"role": "model", "parts": msg["gemini_parts"]})
+                    continue
                 parts: list[dict[str, Any]] = []
                 if msg.get("content"):
                     parts.append({"text": msg["content"]})
@@ -203,19 +209,28 @@ def call_llm(
                 if parts:
                     contents.append({"role": "model", "parts": parts})
             elif role == "tool":
-                contents.append(
-                    {
-                        "role": "user",
-                        "parts": [
-                            {
-                                "functionResponse": {
-                                    "name": msg.get("name", "tool"),
-                                    "response": json.loads(msg["content"]) if isinstance(msg["content"], str) else msg["content"],
-                                }
-                            }
-                        ],
-                    }
-                )
+                raw_content = msg["content"]
+                if isinstance(raw_content, str):
+                    try:
+                        parsed_resp = json.loads(raw_content)
+                    except json.JSONDecodeError:
+                        parsed_resp = {"raw": raw_content}
+                else:
+                    parsed_resp = raw_content
+                if not isinstance(parsed_resp, dict):
+                    parsed_resp = {"result": parsed_resp}
+                fn_resp: dict[str, Any] = {
+                    "name": msg.get("name", "tool"),
+                    "response": parsed_resp,
+                }
+                tc_id = msg.get("tool_call_id")
+                if tc_id and not str(tc_id).startswith("gemini_"):
+                    fn_resp["id"] = tc_id
+                fr_part = {"functionResponse": fn_resp}
+                if contents and contents[-1]["role"] == "user" and all("functionResponse" in p for p in contents[-1]["parts"]):
+                    contents[-1]["parts"].append(fr_part)
+                else:
+                    contents.append({"role": "user", "parts": [fr_part]})
         body: dict[str, Any] = {
             "contents": contents,
             "tools": _mcp_tools_to_gemini(mcp_tools),
@@ -223,18 +238,24 @@ def call_llm(
         }
         if sys_text:
             body["systemInstruction"] = {"parts": [{"text": sys_text.strip()}]}
-        resp = httpx.post(url, params=params, json=body, timeout=45.0)
+        resp = httpx.post(url, headers=headers, json=body, timeout=45.0)
         resp.raise_for_status()
         data = resp.json()
         cand_parts = data["candidates"][0]["content"].get("parts", [])
         text_out = ""
         calls = []
         for idx, part in enumerate(cand_parts):
-            if "text" in part:
+            if "text" in part and not part.get("thought"):
                 text_out += part["text"]
             elif "functionCall" in part:
                 fc = part["functionCall"]
-                calls.append(LLMToolCall(id=f"gemini_{idx}_{fc['name']}", name=fc["name"], arguments=dict(fc.get("args") or {})))
+                calls.append(
+                    LLMToolCall(
+                        id=fc.get("id") or f"gemini_{idx}_{fc['name']}",
+                        name=fc["name"],
+                        arguments=dict(fc.get("args") or {}),
+                    )
+                )
         usage = data.get("usageMetadata") or {}
         pt = int(usage.get("promptTokenCount", 0))
         ct = int(usage.get("candidatesTokenCount", 0))
@@ -244,6 +265,7 @@ def call_llm(
             prompt_tokens=pt,
             completion_tokens=ct,
             estimated_cost_usd=_estimate_cost(model, pt, ct),
+            raw_message={"gemini_parts": cand_parts},
         )
 
     raise RuntimeError(f"Unsupported LLM provider: {provider}")

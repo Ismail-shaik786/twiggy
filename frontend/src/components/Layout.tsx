@@ -6,17 +6,17 @@ import {
   LogOut,
   ShieldCheck,
   ShoppingBag,
-  Sparkles,
   Store,
   User as UserIcon,
   UtensilsCrossed,
 } from "lucide-react";
+import { GenieIcon, TwiggyMark } from "@/components/BrandLogos";
 import { useAppStore } from "@/stores/appStore";
 import { cn } from "@/lib/utils";
 
 const NAV_ITEMS = [
   { to: "/", label: "Home", icon: Home },
-  { to: "/genie", label: "Genie AI", icon: Sparkles },
+  { to: "/genie", label: "Genie AI", icon: GenieIcon },
   { to: "/restaurants", label: "Restaurants", icon: Store },
   { to: "/menu", label: "Dishes", icon: UtensilsCrossed },
   { to: "/orders", label: "Orders", icon: ClipboardList },
@@ -36,15 +36,13 @@ export function Layout({ children }: { children: React.ReactNode }) {
       <header className="sticky top-0 z-40 border-b border-stone-200/80 bg-white/90 backdrop-blur-md">
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6">
           <Link to="/" className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-brand-500 to-brand-700 text-white shadow-sm">
-              <UtensilsCrossed className="h-5 w-5" />
-            </div>
+            <TwiggyMark className="h-9 w-9 shadow-sm rounded-[10px]" />
             <div className="leading-tight">
-              <div className="text-lg font-extrabold tracking-tight text-ink">
-                twiggy<span className="text-brand-600">.</span>
+              <div className="text-[19px] font-extrabold tracking-tight text-ink">
+                twiggy<span className="text-[#EA521E]">.</span>
               </div>
-              <div className="text-[10px] font-semibold uppercase tracking-widest text-brand-600 -mt-0.5">
-                + Genie AI
+              <div className="text-[10px] font-semibold uppercase tracking-[0.18em] text-stone-500 -mt-0.5">
+                by Genie
               </div>
             </div>
           </Link>

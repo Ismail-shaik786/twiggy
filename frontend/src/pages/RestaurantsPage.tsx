@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { Clock, Search, ShieldAlert, Star } from "lucide-react";
+import { RestaurantLogo } from "@/components/BrandLogos";
 import { api } from "@/services/api";
 import { useAppStore } from "@/stores/appStore";
 import { CITIES, CUISINES } from "@/lib/utils";
@@ -101,12 +102,15 @@ export function RestaurantsPage() {
               className="rounded-2xl border border-stone-200/80 bg-white p-5 shadow-soft hover:shadow-card hover:border-brand-200 transition-all flex flex-col justify-between"
             >
               <div>
-                <div className="flex items-start justify-between gap-2">
-                  <div>
-                    <h3 className="text-base font-bold text-ink">{r.name}</h3>
-                    <p className="text-xs text-muted">{r.cuisine} · {r.city}</p>
+                <div className="flex items-start justify-between gap-2.5">
+                  <div className="flex items-start gap-3 min-w-0">
+                    <RestaurantLogo id={r.id} name={r.name} size="md" />
+                    <div className="min-w-0">
+                      <h3 className="text-base font-bold text-ink truncate">{r.name}</h3>
+                      <p className="text-xs text-muted">{r.cuisine} · {r.city}</p>
+                    </div>
                   </div>
-                  <span className="inline-flex items-center gap-1 rounded-lg bg-emerald-50 border border-emerald-200 px-2 py-0.5 text-xs font-bold text-emerald-700">
+                  <span className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-emerald-50 border border-emerald-200 px-2 py-0.5 text-xs font-bold text-emerald-700">
                     <Star className="h-3 w-3 fill-emerald-600" />
                     {r.rating}
                   </span>

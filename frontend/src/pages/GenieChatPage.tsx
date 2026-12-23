@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { AlertTriangle, Bot, CheckCircle2, Loader2, Send, ShieldCheck, Sparkles, User } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Loader2, Send, ShieldCheck, User } from "lucide-react";
+import { GenieMark } from "@/components/BrandLogos";
 import { api, streamGenieChat } from "@/services/api";
 import { useAppStore } from "@/stores/appStore";
 import { formatINR } from "@/lib/utils";
@@ -178,11 +179,9 @@ export function GenieChatPage() {
       <div className="lg:col-span-8 flex flex-col h-[calc(100vh-10rem)] min-h-[540px] rounded-3xl border border-stone-200/80 bg-white shadow-card overflow-hidden">
         <div className="border-b border-stone-100 px-5 py-3.5 flex items-center justify-between bg-gradient-to-r from-brand-50/60 to-white">
           <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-brand-600 text-white shadow-sm">
-              <Sparkles className="h-5 w-5" />
-            </div>
+            <GenieMark className="h-10 w-10 shadow-sm rounded-[10px]" />
             <div>
-              <h1 className="text-base font-extrabold text-ink">Genie Food Assistant</h1>
+              <h1 className="text-base font-extrabold text-ink">Genie Food Concierge</h1>
               <p className="text-[11px] text-muted flex items-center gap-1.5">
                 <ShieldCheck className="h-3 w-3 text-emerald-600" />
                 MCP Streamable HTTP · Mode: <code className="font-mono text-stone-700">{agentMode}</code>
@@ -199,9 +198,7 @@ export function GenieChatPage() {
         <div className="flex-1 overflow-y-auto px-5 py-4 space-y-5 scrollbar-thin">
           {messages.length === 0 && (
             <div className="flex flex-col items-center justify-center h-full text-center px-4">
-              <div className="h-14 w-14 rounded-2xl bg-brand-50 text-brand-600 flex items-center justify-center mb-3">
-                <Bot className="h-7 w-7" />
-              </div>
+              <GenieMark className="h-14 w-14 shadow-card rounded-2xl mb-3.5" />
               <h2 className="text-lg font-extrabold text-ink">What are you craving today?</h2>
               <p className="mt-1 text-xs text-muted max-w-md">
                 Every action runs through the exact same remote MCP tools and backend safety guardrails as external MCP clients.
@@ -226,9 +223,7 @@ export function GenieChatPage() {
               className={`flex gap-3 ${msg.role === "user" ? "justify-end" : "justify-start"}`}
             >
               {msg.role === "assistant" && (
-                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-brand-100 text-brand-700 mt-0.5">
-                  <Sparkles className="h-4 w-4" />
-                </div>
+                <GenieMark className="h-8 w-8 rounded-lg mt-0.5 shadow-sm" />
               )}
 
               <div className={`max-w-[85%] ${msg.role === "user" ? "order-1" : ""}`}>

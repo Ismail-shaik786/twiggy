@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { ShieldCheck } from "lucide-react";
+import { TwiggyMark } from "@/components/BrandLogos";
 import { api } from "@/services/api";
 import { useAppStore } from "@/stores/appStore";
 import { ALLERGEN_OPTIONS, CITIES, cn } from "@/lib/utils";
@@ -47,7 +48,10 @@ export function RegisterPage() {
   return (
     <div className="mx-auto max-w-lg py-6">
       <div className="rounded-3xl border border-stone-200/80 bg-white p-8 shadow-card">
-        <h1 className="text-2xl font-extrabold text-ink">Create your Twiggy account</h1>
+        <div className="flex items-center gap-3 mb-1">
+          <TwiggyMark className="h-10 w-10 shadow-sm rounded-[10px]" />
+          <h1 className="text-2xl font-extrabold text-ink">Create your Twiggy account</h1>
+        </div>
         <p className="mt-1 text-sm text-muted">
           Set your diet & allergen guardrails — enforced strictly on the backend for every order.
         </p>
